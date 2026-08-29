@@ -28,24 +28,22 @@ public struct version_s {
 }
 
 internal struct Version {
-    let number: (major: Int, minor: Int, patch: Int)
+    // (major, minor, patch, fork): fork releases are x.y.z.n, n is 0 for upstream versions
+    let number: (major: Int, minor: Int, patch: Int, fork: Int)
     let beta: Int?
     
     init(_ value: String) {
         let parts = value.replacingOccurrences(of: "v", with: "").condenseWhitespace().components(separatedBy: "-")
         let numbers = parts[0].split(separator: ".").map { Int($0) ?? 0 }
-        self.number = (
-            numbers.first ?? 0,
-            numbers.indices.contains(1) ? numbers[1] : 0,
-            numbers.indices.contains(2) ? numbers[2] : 0
-        )
+        let component: (Int) -> Int = { numbers.indices.contains($0) ? numbers[$0] : 0 }
+        self.number = (component(0), component(1), component(2), component(3))
         self.beta = parts.dropFirst().last.map { Int($0.replacingOccurrences(of: "beta", with: "")) ?? 0 }
     }
 }
 
 public class Updater {
     private let github: URL
-    private let server: URL
+    private let server: URL?
     
     private let appName: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as! String
     private let currentVersion: String = "v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String)"
@@ -69,9 +67,9 @@ public class Updater {
         }
     }
     
-    public init(github: String, url: String) {
+    public init(github: String, url: String? = nil) {
         self.github = URL(string: "https://api.github.com/repos/\(github)/releases/latest")!
-        self.server = URL(string: "\(url)?macOS=\(ProcessInfo().operatingSystemVersion.getFullVersion())")!
+        self.server = url.flatMap { URL(string: "\($0)?macOS=\(ProcessInfo().operatingSystemVersion.getFullVersion())") }
     }
     
     deinit {
@@ -94,7 +92,24 @@ public class Updater {
             self.lastCheckTS = Int(Date().timeIntervalSince1970)
         }
         
-        self.fetchRelease(uri: self.server) { (result, err) in
+        guard let server = self.server else {
+            self.fetchRelease(uri: self.github) { (result, err) in
+                guard let result = result, err == nil else {
+                    completion(nil, err)
+                    return
+                }
+
+                completion(version_s(
+                    current: self.currentVersion,
+                    latest: result.tag,
+                    newest: isNewestVersion(currentVersion: self.currentVersion, latestVersion: result.tag),
+                    url: result.url
+                ), nil)
+            }
+            return
+        }
+
+        self.fetchRelease(uri: server) { (result, err) in
             guard let result = result, err == nil else {
                 self.fetchRelease(uri: self.github) { (result, err) in
                     guard let result = result, err == nil else {
