@@ -344,7 +344,7 @@ internal class SensorView: NSStackView {
     public func update(_ sensor: Sensor_p) {
         var value = sensor.formattedPopupValue
         if let fan = sensor as? Fan {
-            value = self.fanValueState == .percentage ? "\(fan.percentage)%" : fan.formattedValue
+            value = fan.displayValue(self.fanValueState)
         }
         self.valueView.update(value)
     }
@@ -523,8 +523,8 @@ private class FanSpeedView: NSStackView {
     }
     
     func update(_ fan: Fan, format: FanValue) {
-        if format == .percentage, let percentage = fan.speedPercentage {
-            self.valueField.stringValue = "\(percentage)%"
+        if format != .rpm, let percentage = fan.speedPercentage {
+            self.valueField.stringValue = format == .percentage ? "\(percentage)%" : "\(Int(fan.value)) (\(percentage)%)"
         } else if fan.value == 1 {
             self.valueField.stringValue = ""
         } else {
