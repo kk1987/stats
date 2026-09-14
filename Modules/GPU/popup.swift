@@ -144,7 +144,7 @@ internal class Popup: PopupWrapper {
         view.alignment = .centerX
         view.spacing = Constants.Popup.spacing
         
-        let separator = separatorView(localizedString("Usage history"), width: self.frame.width)
+        let separator = separatorView(localizedString("Usage history"), width: self.frame.width, button: historyExpandButton(for: .GPU))
         let chart = LineChartView(scale: self.lineChartScale, fixedScale: self.lineChartFixedScale, history: self.chartHistory)
         self.chart = chart
         

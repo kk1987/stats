@@ -260,7 +260,7 @@ internal class Popup: PopupWrapper {
         view.alignment = .centerX
         view.spacing = Constants.Popup.spacing
         
-        let separator = separatorView(localizedString("Usage history"), origin: NSPoint(x: 0, y: 0), width: self.frame.width)
+        let separator = separatorView(localizedString("Usage history"), origin: NSPoint(x: 0, y: 0), width: self.frame.width, button: historyExpandButton(for: .CPU))
         view.addArrangedSubview(separator)
         separator.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
         
