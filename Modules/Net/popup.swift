@@ -328,6 +328,8 @@ internal class Popup: PopupWrapper {
         self.totalDownloadLabel = totalDownload.1
         self.totalDownloadField = totalDownload.2
         
+        view.addArrangedSubview(NetworkDailyTrafficView(width: self.frame.width))
+        
         return view
     }
     
